@@ -46,7 +46,6 @@ function Field({ id, name, label, error, className = "", ...inputProps }) {
  * Phone field: a country picker (flag and dialling code, UAE by default) beside the national
  * number. Typing or pasting a full international number ("+44 7700…") switches the country.
  * The number is sent as "+<code> <number>" in a hidden field and checked again on the server.
- * Until a number is typed, the code and flag are faint like the placeholders.
  */
 const subscribeNever = () => () => {};
 
@@ -107,7 +106,7 @@ function PhoneField({ id, error }) {
         className="mt-[17px] flex h-[37px] items-start border-b border-white focus-within:border-gold-light data-[invalid=true]:border-[#f2a08f]"
       >
         <div
-          className={`relative flex h-[20px] shrink-0 items-center gap-[7px] pr-[12px] text-[16px] font-light leading-[20px] sm:text-[14px] text-white transition-opacity has-[:focus-visible]:outline has-[:focus-visible]:outline-1 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-gold-light ${filled ? "" : "opacity-60"}`}
+          className={`relative flex h-[20px] shrink-0 items-center gap-[7px] pr-[12px] text-[16px] font-light leading-[20px] sm:text-[14px] text-white has-[:focus-visible]:outline has-[:focus-visible]:outline-1 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-gold-light`}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- tiny local SVG, nothing to optimise */}
           <img
