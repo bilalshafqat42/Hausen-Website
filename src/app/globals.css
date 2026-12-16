@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0b2017;
+  --foreground: #ffffff;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-forest: #0b2017;
+  --color-gold: #c1a36f;
+  --color-gold-light: #d4bd8a;
+  --color-gold-pale: #dccba3;
+  --color-gold-deep: #7d6235;
+  --color-ivory: #fbfaf6;
+  --color-sand: #f3efe6;
+  --color-ink: #1d1916;
+  --color-umber-light: #6b381d;
+  --color-umber-dark: #33170a;
+  --color-stone: #635f58;
+  --color-stone-light: #6f6b64;
+  --font-sans: var(--font-mangabird), Arial, Helvetica, sans-serif;
+  --font-body: var(--font-inter-face), Arial, Helvetica, sans-serif;
+  --font-serif: var(--font-cormorant-face), Georgia, serif;
+  --font-arabic: var(--font-arabic-face), var(--font-inter-face), Tahoma, sans-serif;
+  --font-script: var(--font-andasia-face), cursive;
+  --font-perfecto: var(--font-perfecto-face), cursive;
+}
+
+/* Header and hero container: the 1440px Figma frame with 80px side padding (a 1280px box),
+   centred on wider screens so it stays on the same grid as every other section. */
+@utility container-site {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+
+  @variant md {
+    padding-inline: 3rem;
+  }
+  @variant lg {
+    padding-inline: 5rem;
+  }
+}
+
+/* Eyebrow: the small gold label above every section heading. Colour is set per section
+   (gold deep on light backgrounds, gold pale on dark) so it always passes contrast. */
+@utility eyebrow {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+/* Script section heading: 60px on the 1440px Figma frame, scaling down on smaller screens
+   (54px at 1280, 43px at 1024, 40px on tablets and phones), always 20px below the eyebrow. */
+@utility script-heading {
+  margin-top: 20px;
+  font-family: var(--font-script);
+  font-size: clamp(40px, 4.2vw, 60px);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+/* Page loader (see Loader.js). The page cannot scroll while it is up. */
+html.is-loading,
+html.is-loading body {
+  overflow: hidden;
+}
+
+/* Start states, so nothing flashes before the loader's animation takes over. */
+.loader [data-loader-logo] {
+  opacity: 0;
+}
+.loader [data-loader-bar] {
+  transform: scaleX(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader [data-loader-logo] {
+    opacity: 1;
+  }
+  .loader [data-loader-bar] {
+    transform: none;
+  }
+}
+
+/* Failsafe: if JavaScript never runs, the loader steps aside after 8 seconds. */
+.loader {
+  animation: loader-failsafe 0s linear 8s forwards;
+}
+@keyframes loader-failsafe {
+  to {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* Chat assistant: each new message rises in gently. */
+/* Phone field flag: settles in as the country changes. */
+@keyframes flag-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes chat-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+/* Clear keyboard focus ring that works on the dark green background. */
+:focus-visible {
+  outline: 1px solid var(--color-gold-light);
+  outline-offset: 4px;
+}
