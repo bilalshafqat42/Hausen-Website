@@ -559,7 +559,7 @@ function reviewRows(t, a) {
 }
 
 const FIELD =
-  "h-11 w-full rounded-[10px] border border-forest/25 bg-white px-3.5 text-[16px] font-light outline-none transition-colors placeholder:text-forest/45 focus:border-gold";
+  "h-11 w-full rounded-[10px] border border-forest/25 bg-white px-3.5 text-[16px] font-light outline-none transition-colors placeholder:text-forest/60 focus:border-gold";
 const CONTINUE =
   "h-10 rounded-full bg-forest px-5 text-[12px] font-medium text-white transition-colors hover:bg-[#063120]";
 

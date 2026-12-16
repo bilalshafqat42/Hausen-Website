@@ -1,12 +1,20 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { submitEnquiry } from "@/app/actions";
-import { countryForPhone } from "@/lib/dial-codes";
+import {
+  COUNTRIES,
+  DEFAULT_COUNTRY,
+  cleanPhoneInput,
+  dialFor,
+  nationalDigits,
+  splitInternational,
+  validatePhone,
+} from "@/lib/phone";
 
 const LABEL = "block font-body text-[10px] font-medium uppercase leading-none tracking-[0.18em] text-gold-pale";
 const INPUT =
-  "mt-[17px] block h-[37px] w-full rounded-none border-0 border-b border-white bg-transparent p-0 pb-[16px] font-body text-[16px] font-light leading-[20px] text-white placeholder:text-white/85 focus:border-gold-light focus:outline-none focus-visible:outline-none aria-[invalid=true]:border-[#f2a08f]";
+  "mt-[17px] block h-[37px] w-full rounded-none border-0 border-b border-white bg-transparent p-0 pb-[16px] font-body text-[16px] font-light leading-[20px] text-white placeholder:text-white/60 focus:border-gold-light focus:outline-none focus-visible:outline-none aria-[invalid=true]:border-[#f2a08f]";
 const ERROR = "mt-2 block font-body text-[12px] leading-[16px] text-[#f2a08f]";
 
 function Field({ id, name, label, error, className = "", ...inputProps }) {
@@ -34,77 +42,124 @@ function Field({ id, name, label, error, className = "", ...inputProps }) {
 }
 
 /**
- * Phone field with the flag of the country whose dialling code has been typed.
- * Empty, it shows the UAE flag faintly to match the +971 placeholder; a number without an
- * international prefix shows a globe, as its country cannot be told.
+ * Phone field: a country picker (flag and dialling code, UAE by default) beside the national
+ * number. Typing or pasting a full international number ("+44 7700…") switches the country.
+ * The number is sent as "+<code> <number>" in a hidden field and checked again on the server.
+ * Until a number is typed, the code and flag are faint like the placeholders.
  */
+const subscribeNever = () => () => {};
+
 function PhoneField({ id, error }) {
   const inputRef = useRef(null);
-  const [value, setValue] = useState("");
-  const country = countryForPhone(value);
+  // Country names come from the browser's own data, which can differ from the server's,
+  // so the full list is rendered in the browser only.
+  const inBrowser = useSyncExternalStore(subscribeNever, () => true, () => false);
+  const [iso, setIso] = useState(DEFAULT_COUNTRY);
+  const [number, setNumber] = useState("");
+  const [localError, setLocalError] = useState("");
+  const dial = dialFor(iso);
+  const country = COUNTRIES.find((c) => c.iso === iso);
+  const full = nationalDigits(number) ? `+${dial} ${number.trim()}` : "";
+  const shownError = localError || error;
   const errorId = `${id}-error`;
+  const filled = number.trim() !== "";
 
-  // The form is cleared after it is sent; clear the flag with it.
+  // The form is cleared after it is sent; clear the field with it.
   useEffect(() => {
     const form = inputRef.current?.form;
     if (!form) return;
-    const clear = () => setValue("");
+    const clear = () => {
+      setIso(DEFAULT_COUNTRY);
+      setNumber("");
+      setLocalError("");
+    };
     form.addEventListener("reset", clear);
     return () => form.removeEventListener("reset", clear);
   }, []);
 
-  const flag = country?.iso ?? (value.trim() ? null : "AE");
+  const onChange = (event) => {
+    const value = cleanPhoneInput(event.target.value);
+    const international = splitInternational(value);
+    if (international) {
+      setIso(international.iso);
+      setNumber(international.national);
+    } else {
+      setNumber(value);
+    }
+    setLocalError("");
+  };
+
+  // Checked when the visitor leaves the field, so mistakes show before sending.
+  const onBlur = () => {
+    if (!filled) return;
+    const result = validatePhone(full);
+    setLocalError(result.ok ? "" : result.message);
+  };
+
   return (
     <div className="js-field">
       <label htmlFor={id} className={LABEL}>
         Phone
       </label>
-      <div className="relative">
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-[3px] flex h-[14px] w-[21px] items-center justify-center"
+      <div
+        data-invalid={shownError ? "true" : undefined}
+        className="mt-[17px] flex h-[37px] items-start border-b border-white focus-within:border-gold-light data-[invalid=true]:border-[#f2a08f]"
+      >
+        <div
+          className={`relative flex h-[20px] shrink-0 items-center gap-[7px] pr-[12px] text-[16px] font-light leading-[20px] text-white transition-opacity has-[:focus-visible]:outline has-[:focus-visible]:outline-1 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-gold-light ${filled ? "" : "opacity-60"}`}
         >
-          {flag ? (
-            // eslint-disable-next-line @next/next/no-img-element -- tiny local SVG, nothing to optimise
-            <img
-              key={flag}
-              src={`/flags/${flag}.svg`}
-              alt=""
-              width={21}
-              height={14}
-              className={`h-[14px] w-[21px] rounded-[2px] object-cover shadow-[0_0_0_1px_rgba(255,255,255,0.25)] motion-safe:animate-[flag-in_0.25s_ease-out] ${country ? "" : "opacity-50"}`}
-            />
-          ) : (
-            <svg viewBox="0 0 16 16" className="size-[15px] text-white/70" fill="none" stroke="currentColor" strokeWidth="1.1">
-              <circle cx="8" cy="8" r="6.5" />
-              <path d="M1.5 8h13M8 1.5c1.8 1.9 2.7 4 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.5 5.3 8s.9 4.6 2.7 6.5" />
-            </svg>
-          )}
-        </span>
+          {/* eslint-disable-next-line @next/next/no-img-element -- tiny local SVG, nothing to optimise */}
+          <img
+            key={iso}
+            src={`/flags/${iso}.svg`}
+            alt=""
+            width={21}
+            height={14}
+            className="h-[14px] w-[21px] rounded-[2px] object-cover shadow-[0_0_0_1px_rgba(255,255,255,0.25)] motion-safe:animate-[flag-in_0.25s_ease-out]"
+          />
+          <span aria-hidden="true">+{dial}</span>
+          <svg aria-hidden="true" viewBox="0 0 10 6" className="h-[6px] w-[10px]" fill="none" stroke="currentColor" strokeWidth="1.2">
+            <path d="M1 1l4 4 4-4" />
+          </svg>
+          {/* Native picker laid over the flag: keyboard, screen reader and mobile friendly. */}
+          <select
+            aria-label="Country code"
+            value={iso}
+            onChange={(event) => {
+              setIso(event.target.value);
+              setLocalError("");
+              inputRef.current?.focus();
+            }}
+            className="absolute inset-0 cursor-pointer appearance-none opacity-0"
+          >
+            {(inBrowser ? COUNTRIES : [country]).map((c) => (
+              <option key={c.iso} value={c.iso} className="text-black">
+                {c.name} (+{c.dial})
+              </option>
+            ))}
+          </select>
+        </div>
         <input
           ref={inputRef}
           id={id}
-          name="phone"
           type="tel"
-          placeholder="+971"
-          autoComplete="tel"
+          placeholder={iso === "AE" ? "50 123 4567" : "Phone number"}
+          autoComplete="tel-national"
           inputMode="tel"
           required
           maxLength={25}
-          onChange={(event) => setValue(event.target.value)}
-          className={`${INPUT} pl-[33px]`}
-          aria-invalid={error ? "true" : undefined}
-          aria-describedby={[country && `${id}-country`, error && errorId].filter(Boolean).join(" ") || undefined}
+          value={number}
+          onChange={onChange}
+          onBlur={onBlur}
+          className="block h-[20px] min-w-0 flex-1 rounded-none border-0 bg-transparent p-0 font-body text-[16px] font-light leading-[20px] text-white placeholder:text-white/60 focus:outline-none focus-visible:outline-none"
+          aria-invalid={shownError ? "true" : undefined}
+          aria-describedby={shownError ? errorId : undefined}
         />
-        {country && (
-          <span id={`${id}-country`} className="sr-only">
-            {country.name}
-          </span>
-        )}
+        <input type="hidden" name="phone" value={full} />
       </div>
-      {error && (
+      {shownError && (
         <span id={errorId} className={ERROR}>
-          {error}
+          {shownError}
         </span>
       )}
     </div>
