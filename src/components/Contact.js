@@ -50,7 +50,7 @@ export default function Contact() {
               <p className={SMALL_LABEL}>Call</p>
               <a
                 href="tel:+97145646387"
-                className="mt-[7px] inline-block font-body text-[18px] font-light leading-[30px] transition-colors hover:text-gold-light sm:text-[20px] sm:leading-[32.5px] lg:text-[18px] lg:leading-[30px] xl:text-[20px] xl:leading-[32.5px]"
+                className="mt-[7px] inline-block font-body text-[16px] font-light leading-[27px] transition-colors hover:text-gold-light"
               >
                 +971 4 564 6387
               </a>
@@ -59,7 +59,7 @@ export default function Contact() {
               <p className={SMALL_LABEL}>Email</p>
               <a
                 href="mailto:sales@refinedubai.com"
-                className="mt-[7px] inline-block font-body text-[18px] font-light leading-[30px] transition-colors hover:text-gold-light sm:text-[20px] sm:leading-[32.5px] lg:text-[18px] lg:leading-[30px] xl:text-[20px] xl:leading-[32.5px]"
+                className="mt-[7px] inline-block font-body text-[16px] font-light leading-[27px] transition-colors hover:text-gold-light"
               >
                 sales@refinedubai.com
               </a>
