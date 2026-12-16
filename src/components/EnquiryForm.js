@@ -13,8 +13,9 @@ import {
 } from "@/lib/phone";
 
 const LABEL = "block font-body text-[10px] font-medium uppercase leading-none tracking-[0.18em] text-gold-pale";
+// Inputs are 14px from tablet up and 16px on phones: below 16px, iPhone Safari zooms the page on focus.
 const INPUT =
-  "mt-[17px] block h-[37px] w-full rounded-none border-0 border-b border-white bg-transparent p-0 pb-[16px] font-body text-[16px] font-light leading-[20px] text-white placeholder:text-white/60 focus:border-gold-light focus:outline-none focus-visible:outline-none aria-[invalid=true]:border-[#f2a08f]";
+  "mt-[17px] block h-[37px] w-full rounded-none border-0 border-b border-white bg-transparent p-0 pb-[16px] font-body text-[16px] font-light leading-[20px] sm:text-[14px] text-white placeholder:text-white/60 focus:border-gold-light focus:outline-none focus-visible:outline-none aria-[invalid=true]:border-[#f2a08f]";
 const ERROR = "mt-2 block font-body text-[12px] leading-[16px] text-[#f2a08f]";
 
 function Field({ id, name, label, error, className = "", ...inputProps }) {
@@ -106,7 +107,7 @@ function PhoneField({ id, error }) {
         className="mt-[17px] flex h-[37px] items-start border-b border-white focus-within:border-gold-light data-[invalid=true]:border-[#f2a08f]"
       >
         <div
-          className={`relative flex h-[20px] shrink-0 items-center gap-[7px] pr-[12px] text-[16px] font-light leading-[20px] text-white transition-opacity has-[:focus-visible]:outline has-[:focus-visible]:outline-1 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-gold-light ${filled ? "" : "opacity-60"}`}
+          className={`relative flex h-[20px] shrink-0 items-center gap-[7px] pr-[12px] text-[16px] font-light leading-[20px] sm:text-[14px] text-white transition-opacity has-[:focus-visible]:outline has-[:focus-visible]:outline-1 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-gold-light ${filled ? "" : "opacity-60"}`}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- tiny local SVG, nothing to optimise */}
           <img
@@ -151,7 +152,7 @@ function PhoneField({ id, error }) {
           value={number}
           onChange={onChange}
           onBlur={onBlur}
-          className="block h-[20px] min-w-0 flex-1 rounded-none border-0 bg-transparent p-0 font-body text-[16px] font-light leading-[20px] text-white placeholder:text-white/60 focus:outline-none focus-visible:outline-none"
+          className="block h-[20px] min-w-0 flex-1 rounded-none border-0 bg-transparent p-0 font-body text-[16px] font-light leading-[20px] sm:text-[14px] text-white placeholder:text-white/60 focus:outline-none focus-visible:outline-none"
           aria-invalid={shownError ? "true" : undefined}
           aria-describedby={shownError ? errorId : undefined}
         />
@@ -237,7 +238,7 @@ export default function EnquiryForm({ idPrefix, intent = "register" }) {
                   defaultChecked={index === 0}
                   className="peer sr-only"
                 />
-                <span className="flex h-[40px] items-center rounded-full border border-white px-[19px] text-[10px] font-medium uppercase leading-none tracking-[0.18em] text-white transition-colors peer-checked:border-gold peer-checked:bg-gold peer-checked:text-forest peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-gold-light">
+                <span className="flex h-[41px] items-center rounded-full border border-white px-[19px] text-[10px] uppercase leading-none tracking-[0.2em] text-white transition-colors peer-checked:border-gold peer-checked:bg-gold peer-checked:text-forest peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-gold-light">
                   {option.label}
                 </span>
               </label>
