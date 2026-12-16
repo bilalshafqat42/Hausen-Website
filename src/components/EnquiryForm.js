@@ -320,7 +320,7 @@ export default function EnquiryForm({ idPrefix, intent = "register" }) {
         <button
           type="submit"
           disabled={pending}
-          className="flex h-[50px] w-full items-center justify-center bg-gold text-[10px] font-medium uppercase tracking-[0.24em] text-forest transition-colors hover:bg-gold-light disabled:cursor-wait disabled:opacity-70"
+          className="flex h-[41px] w-full items-center justify-center bg-gold text-[10px] uppercase tracking-[0.2em] text-forest transition-colors hover:bg-gold-light disabled:cursor-wait disabled:opacity-70"
         >
           {pending ? "Sending…" : intent === "brochure" ? "Request brochure" : "Submit enquiry"}
         </button>

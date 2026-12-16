@@ -175,7 +175,7 @@ export default function Header() {
           href="#register"
           data-enquiry="register"
           data-intro="header"
-          className="flex items-center justify-center border border-white px-5 py-3 text-[10px] uppercase tracking-[0.22em] text-white transition-colors hover:border-gold hover:bg-gold sm:h-[52px] sm:w-[198px] sm:p-0"
+          className="flex h-[41px] items-center justify-center border border-white px-5 text-[10px] uppercase tracking-[0.2em] text-white transition-colors hover:border-gold hover:bg-gold sm:px-[24px]"
         >
           Register Interest
         </a>
@@ -245,7 +245,7 @@ export default function Header() {
             href="#register"
             data-enquiry="register"
             onClick={() => closeMenu()}
-            className="flex h-[52px] items-center justify-center bg-gold text-[10px] uppercase tracking-[0.22em] text-forest transition-colors hover:bg-gold-light"
+            className="flex h-[41px] items-center justify-center bg-gold text-[10px] uppercase tracking-[0.2em] text-forest transition-colors hover:bg-gold-light"
           >
             Register Interest
           </a>
