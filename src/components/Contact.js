@@ -40,7 +40,7 @@ export default function Contact() {
           <address className="mt-14 space-y-[26px] not-italic xl:mb-[5px] xl:mt-auto">
             <div>
               <p className={SMALL_LABEL}>Visit</p>
-              <p className="mt-[6px] font-body text-[18px] font-light leading-[30px] sm:text-[20px] sm:leading-[32.5px] lg:text-[18px] lg:leading-[30px] xl:text-[20px] xl:leading-[32.5px]">
+              <p className="mt-[6px] font-body text-[16px] font-light leading-[27px]">
                 Office 604, Bay Square, Building 13
                 <br />
                 Business Bay, Dubai, UAE
