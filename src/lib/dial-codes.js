@@ -57,3 +57,18 @@ export function countryForPhone(value) {
 }
 
 export const FLAG_CODES = [...new Set(MAP.values())];
+
+// Longer prefixes above narrow down a shared code: NANP area codes (+1 242 is the Bahamas),
+// the Channel Islands and Isle of Man (+44 1481) and Kazakhstan (+7 7). Each of those
+// countries is still dialled on the shared code, and the rest of the prefix is part of the number.
+const SHARED = ["1", "44", "7"];
+
+/** The dialling code a country is called on, without the +: { AE: "971", CA: "1", ... }. */
+export const CODES_BY_ISO = (() => {
+  const result = {};
+  for (const [prefix, iso] of MAP) {
+    const dial = SHARED.find((code) => prefix.startsWith(code)) ?? prefix;
+    if (!result[iso] || dial.length < result[iso].length) result[iso] = dial;
+  }
+  return result;
+})();

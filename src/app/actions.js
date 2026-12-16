@@ -7,12 +7,12 @@
 // Personal data is never logged here, in line with UAE PDPL data-minimisation.
 
 import { CHAT_OPTIONS } from "@/lib/chat-options";
+import { validatePhone } from "@/lib/phone";
 
 const ROLES = { buyer: "Buyer / Investor", broker: "Broker / Agent" };
 const INTENTS = { register: "Register interest", brochure: "Brochure request" };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE_RE = /^\+?[0-9\s()-]{7,20}$/;
 
 function text(formData, name, max) {
   const value = formData.get(name);
@@ -29,7 +29,7 @@ export async function submitEnquiry(prevState, formData) {
     firstName: text(formData, "firstName", 80),
     lastName: text(formData, "lastName", 80),
     role: text(formData, "role", 20),
-    phone: text(formData, "phone", 25),
+    phone: text(formData, "phone", 32),
     email: text(formData, "email", 254),
     message: text(formData, "message", 2000),
     consent: formData.get("consent") === "on",
@@ -40,9 +40,8 @@ export async function submitEnquiry(prevState, formData) {
   if (!values.firstName) errors.firstName = "Please enter your first name.";
   if (!values.lastName) errors.lastName = "Please enter your last name.";
   if (!ROLES[values.role]) errors.role = "Please choose one option.";
-  if (!PHONE_RE.test(values.phone) || values.phone.replace(/\D/g, "").length < 7) {
-    errors.phone = "Please enter a valid phone number.";
-  }
+  const phone = validatePhone(values.phone);
+  if (!phone.ok) errors.phone = values.phone ? phone.message : "Please enter your phone number.";
   if (!EMAIL_RE.test(values.email)) errors.email = "Please enter a valid email address.";
   if (!values.consent) errors.consent = "Please confirm you agree to be contacted.";
 
@@ -55,7 +54,7 @@ export async function submitEnquiry(prevState, formData) {
     firstName: values.firstName,
     lastName: values.lastName,
     role: ROLES[values.role],
-    phone: values.phone,
+    phone: phone.e164,
     email: values.email,
     message: values.message,
     consent: true,
@@ -110,17 +109,17 @@ export async function submitChatLead(input) {
     agency: pick(input?.agency, 120),
     firstName: pick(input?.firstName, 80),
     lastName: pick(input?.lastName, 80),
-    phone: pick(input?.phone, 25),
+    phone: pick(input?.phone, 32),
     lang: input?.lang === "ar" ? "Arabic" : "English",
   };
 
   const buyer = lead.role === "buyer";
+  const phone = validatePhone(lead.phone);
   const valid =
     ROLES[lead.role] &&
     NAME_RE.test(lead.firstName) &&
     NAME_RE.test(lead.lastName) &&
-    PHONE_RE.test(lead.phone) &&
-    lead.phone.replace(/\D/g, "").length >= 7 &&
+    phone.ok &&
     (buyer
       ? CHAT_OPTIONS.intent.includes(lead.intent) &&
         CHAT_OPTIONS.bedrooms.includes(lead.bedrooms) &&
@@ -141,7 +140,7 @@ export async function submitChatLead(input) {
     firstName: lead.firstName,
     lastName: lead.lastName,
     role: ROLES[lead.role],
-    phone: lead.phone,
+    phone: phone.e164,
     ...(buyer
       ? { buyingIntent: lead.intent, bedrooms: lead.bedrooms, budget: lead.budget }
       : { clientStatus: lead.client, agency: lead.agency }),

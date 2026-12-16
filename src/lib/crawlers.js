@@ -8,7 +8,8 @@ export const BLOCKED_BOTS = [
   "Mediapartners-Google", "APIs-Google", "Google-Extended", "Bingbot", "BingPreview", "MSNBot",
   "AdIdxBot", "Slurp", "DuckDuckBot", "DuckAssistBot", "Baiduspider", "YandexBot", "YandexAdditional",
   "Sogou web spider", "Exabot", "SeznamBot", "Qwantbot", "Yeti", "Mojeekbot", "Applebot",
-  "Applebot-Extended", "PetalBot", "AhrefsBot", "SemrushBot", "MJ12bot", "DotBot", "Bytespider",
+  "Applebot-Extended", "PetalBot", "Daum", "coccocbot", "360Spider", "YisouSpider", "Sosospider",
+  "BLEXBot", "Barkrowler", "AhrefsBot", "SemrushBot", "MJ12bot", "DotBot", "Bytespider",
   // AI assistants and model training
   "GPTBot", "ChatGPT-User", "OAI-SearchBot", "ClaudeBot", "Claude-User", "Claude-SearchBot",
   "Claude-Web", "anthropic-ai", "PerplexityBot", "Perplexity-User", "CCBot", "cohere-ai",
