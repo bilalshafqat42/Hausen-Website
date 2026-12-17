@@ -15,5 +15,6 @@ export function proxy(request) {
 }
 
 export const config = {
-  matcher: ["/((?!robots\\.txt|_next/static|favicon\\.ico).*)"],
+  // Every path, static files and images included, except robots.txt.
+  matcher: ["/((?!robots\\.txt).*)"],
 };
