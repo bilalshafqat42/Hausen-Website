@@ -35,6 +35,11 @@ const nextConfig = {
   images: {
     // 90 is used for the small Vision and Mission photos, whose sources are only 600px wide.
     qualities: [75, 90],
+    // AVIF first (smallest), WebP for browsers without AVIF.
+    formats: ["image/avif", "image/webp"],
+    // Resized images are cached for 30 days. Static imports have hashed names, so a new
+    // image always gets a new address; replace a file in public/ under a new name.
+    minimumCacheTTL: 2592000,
   },
   turbopack: {
     rules: {
@@ -45,7 +50,15 @@ const nextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    const cache = (value) => [{ key: "Cache-Control", value }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Files in public/ have fixed names, so browsers keep them a week and refresh in the background.
+      { source: "/images/:path*", headers: cache("public, max-age=604800, stale-while-revalidate=86400") },
+      { source: "/portfolio/:path*", headers: cache("public, max-age=604800, stale-while-revalidate=86400") },
+      { source: "/logo/:path*", headers: cache("public, max-age=604800, stale-while-revalidate=86400") },
+      { source: "/flags/:path*", headers: cache("public, max-age=31536000, immutable") },
+    ];
   },
 };
 

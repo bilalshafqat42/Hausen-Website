@@ -6,8 +6,12 @@ import gsap from "gsap";
 import logo from "../../public/images/hausen-logo.png";
 import { markLoaderLeaving } from "@/lib/loader-signal";
 
-/** Shortest time the loader stays up, so its animation can finish. */
-const MIN_DURATION = 2.2;
+/** Shortest time the loader stays up on a first visit, so its animation can finish. */
+const MIN_DURATION = 1.2;
+/** Longest wait for images and fonts: on a slow connection the page shows anyway. */
+const MAX_WAIT = 3;
+/** The full animation plays once per browser session; later page loads just fade it. */
+const SEEN_KEY = "hausen-loader-seen";
 
 /**
  * Page loader, as on the Meriden Gate site: the green cover with the Hausen logo
@@ -26,6 +30,14 @@ export default function Loader() {
       "(prefers-reduced-motion: reduce)",
     ).matches;
     html.classList.add("is-loading");
+    let seen = false;
+    try {
+      seen = window.sessionStorage.getItem(SEEN_KEY) === "1";
+      window.sessionStorage.setItem(SEEN_KEY, "1");
+    } catch {
+      // Private browsing or storage blocked: play the full animation.
+    }
+    const quick = reduce || seen;
 
     const ctx = gsap.context(() => {
       const bg = root.querySelector("[data-loader-bg]");
@@ -35,12 +47,12 @@ export default function Loader() {
 
       // 1. In: background settles, logo wipes in, the gold line fills.
       const intro = gsap.timeline({ defaults: { ease: "power3.inOut" } });
-      if (!reduce) {
+      if (!quick) {
         intro
           .fromTo(
             bg,
             { scale: 1.08 },
-            { scale: 1, duration: 3, ease: "power2.out" },
+            { scale: 1, duration: 2.2, ease: "power2.out" },
             0,
           )
           .fromTo(
@@ -50,15 +62,18 @@ export default function Loader() {
               clipPath: "inset(0% 0% 0% 0%)",
               autoAlpha: 1,
               y: 0,
-              duration: 1.4,
+              duration: 0.9,
             },
-            0.2,
+            0.1,
           )
-          .fromTo(bar, { scaleX: 0 }, { scaleX: 1, duration: 1.8 }, 0.3);
+          .fromTo(bar, { scaleX: 0 }, { scaleX: 1, duration: 1 }, 0.15);
       }
 
       // 2. Out: once the page has loaded and the minimum time has passed.
+      let left = false;
       const leave = () => {
+        if (left) return;
+        left = true;
         html.classList.remove("is-loading");
         // Open on the section the address asks for (e.g. /#contact), otherwise the hero.
         let target = null;
@@ -71,7 +86,7 @@ export default function Loader() {
         if (target) target.scrollIntoView({ behavior: "instant", block: "start" });
         else window.scrollTo({ top: 0, behavior: "instant" });
         markLoaderLeaving();
-        if (reduce) {
+        if (quick) {
           gsap.to(root, {
             autoAlpha: 0,
             duration: 0.3,
@@ -94,15 +109,22 @@ export default function Loader() {
       };
 
       const start = performance.now();
-      const minimum = reduce ? 0.4 : MIN_DURATION;
+      const minimum = quick ? 0.3 : MIN_DURATION;
+      let scheduled = false;
       const onLoad = () => {
+        if (scheduled) return;
+        scheduled = true;
         const waited = (performance.now() - start) / 1000;
         gsap.delayedCall(Math.max(0, minimum - waited), leave);
       };
+      const cap = window.setTimeout(onLoad, MAX_WAIT * 1000);
       if (document.readyState === "complete") onLoad();
       else window.addEventListener("load", onLoad, { once: true });
 
-      return () => window.removeEventListener("load", onLoad);
+      return () => {
+        window.removeEventListener("load", onLoad);
+        window.clearTimeout(cap);
+      };
     }, root);
 
     return () => {
