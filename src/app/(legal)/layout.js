@@ -19,7 +19,7 @@ export default function LegalLayout({ children }) {
           </Link>
         </div>
       </header>
-      <main className="flex-1 bg-ivory text-ink">{children}</main>
+      <main id="main" tabIndex={-1} className="flex-1 bg-ivory text-ink focus:outline-none">{children}</main>
       <Footer />
     </>
   );

@@ -100,7 +100,16 @@ export default function RootLayout({ children }) {
       lang="en"
       className={`${mangabird.variable} ${inter.variable} ${cormorant.variable} ${plexArabic.variable} ${andasia.variable} ${perfecto.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {/* Keyboard and screen reader users can jump past the header; shows only on focus. */}
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:bg-gold focus:px-5 focus:py-3 focus:font-body focus:text-[10px] focus:uppercase focus:tracking-[0.2em] focus:text-forest"
+        >
+          Skip to content
+        </a>
+        {children}
+      </body>
     </html>
   );
 }

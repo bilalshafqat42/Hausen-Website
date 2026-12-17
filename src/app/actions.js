@@ -6,13 +6,29 @@
 // Power Automate or Zapier endpoint). Keep that URL in the hosting environment, never in code.
 // Personal data is never logged here, in line with UAE PDPL data-minimisation.
 
+import { headers } from "next/headers";
 import { CHAT_OPTIONS } from "@/lib/chat-options";
 import { validatePhone } from "@/lib/phone";
+import { allowSubmission } from "@/lib/rate-limit";
 
 const ROLES = { buyer: "Buyer / Investor", broker: "Broker / Agent" };
 const INTENTS = { register: "Register interest", brochure: "Brochure request" };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const LIMITED = {
+  status: "error",
+  code: "limited",
+  message:
+    "You have sent several enquiries in a short time. Please try again in a few minutes or email sales@refinedubai.com.",
+};
+
+// The visitor's IP address, as passed on by Cloudflare in front of the server. Used only as
+// the rate-limit key, never stored with the lead or forwarded.
+async function visitorKey() {
+  const h = await headers();
+  return h.get("cf-connecting-ip") || h.get("x-forwarded-for")?.split(",")[0].trim() || "";
+}
 
 function text(formData, name, max) {
   const value = formData.get(name);
@@ -48,6 +64,8 @@ export async function submitEnquiry(prevState, formData) {
   if (Object.keys(errors).length > 0) {
     return { status: "invalid", errors };
   }
+
+  if (!allowSubmission(await visitorKey())) return LIMITED;
 
   return forward({
     type: INTENTS[values.intent] ?? INTENTS.register,
@@ -133,6 +151,8 @@ export async function submitChatLead(input) {
       message: "Some details were missing. Please start again.",
     };
   }
+
+  if (!allowSubmission(await visitorKey())) return LIMITED;
 
   return forward({
     type: "Chat assistant",

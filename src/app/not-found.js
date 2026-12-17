@@ -23,7 +23,7 @@ export default function NotFound() {
           </Link>
         </div>
       </header>
-      <main className="flex flex-1 items-center bg-ivory text-ink">
+      <main id="main" tabIndex={-1} className="flex flex-1 items-center bg-ivory text-ink focus:outline-none">
         <div className="mx-auto w-full max-w-[820px] px-6 py-24 text-center md:px-12 xl:px-0 xl:py-[140px]">
           <p className="eyebrow text-gold-deep">Error 404</p>
           <h1 className="script-heading text-forest">Page not found</h1>
