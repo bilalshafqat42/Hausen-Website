@@ -212,7 +212,7 @@ export default function Header() {
           href="#register"
           data-enquiry="register"
           data-intro="header"
-          className="order-3 hidden h-[41px] items-center justify-center border border-white px-[24px] text-[10px] uppercase tracking-[0.2em] text-white transition-colors hover:border-gold hover:bg-gold lg:flex"
+          className="order-3 hidden h-[41px] items-center justify-center border border-white px-[24px] text-[10px] uppercase tracking-[0.2em] text-white btn-fill lg:flex"
         >
           Register Interest
         </a>
@@ -282,7 +282,7 @@ export default function Header() {
             href="#register"
             data-enquiry="register"
             onClick={() => closeMenu()}
-            className="flex h-[41px] items-center justify-center bg-gold text-[10px] uppercase tracking-[0.2em] text-forest transition-colors hover:bg-gold-light"
+            className="flex h-[41px] items-center justify-center bg-gold text-[10px] uppercase tracking-[0.2em] text-forest transition-colors btn-shine hover:bg-gold-light"
           >
             Register Interest
           </a>

@@ -32,7 +32,7 @@ export default function NotFound() {
           </p>
           <Link
             href="/"
-            className="mt-10 inline-flex h-[41px] w-[166px] items-center justify-center bg-gold text-[10px] uppercase tracking-[0.2em] text-forest transition-colors hover:bg-gold-light"
+            className="mt-10 inline-flex h-[41px] w-[166px] items-center justify-center bg-gold text-[10px] uppercase tracking-[0.2em] text-forest transition-colors btn-shine hover:bg-gold-light"
           >
             Back to home
           </Link>

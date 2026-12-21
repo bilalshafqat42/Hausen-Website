@@ -130,6 +130,91 @@ body {
   font-family: var(--font-sans);
 }
 
+/* Button hover animations.
+   btn-fill: outline buttons; gold fills in from the left and the text turns dark green.
+   btn-shine: gold buttons; a soft band of light sweeps across once.
+   Hover effects only on devices with a real pointer (no sticky hover after a tap);
+   keyboard focus gets the same effect. Motion is dropped for reduced-motion users. */
+@utility btn-fill {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition:
+    color 0.5s cubic-bezier(0.65, 0, 0.35, 1),
+    border-color 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--color-gold);
+    transform: scaleX(0);
+    transform-origin: right center;
+    transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  &:focus-visible {
+    color: var(--color-forest);
+    border-color: var(--color-gold);
+  }
+  &:focus-visible::before {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-forest);
+      border-color: var(--color-gold);
+    }
+    &:hover::before {
+      transform: scaleX(1);
+      transform-origin: left center;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &::before {
+      transition: none;
+    }
+  }
+}
+
+@utility btn-shine {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 60%;
+    z-index: -1;
+    background: linear-gradient(100deg, transparent 0%, rgb(255 255 255 / 0.45) 50%, transparent 100%);
+    transform: translateX(-130%) skewX(-20deg);
+    pointer-events: none;
+  }
+  &:focus-visible::after {
+    transform: translateX(190%) skewX(-20deg);
+    transition: transform 0.8s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  @media (hover: hover) {
+    &:hover::after {
+      transform: translateX(190%) skewX(-20deg);
+      transition: transform 0.8s cubic-bezier(0.65, 0, 0.35, 1);
+    }
+  }
+  &:disabled::after {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      display: none;
+    }
+  }
+}
+
 /* Clear keyboard focus ring that works on the dark green background. */
 :focus-visible {
   outline: 1px solid var(--color-gold-light);
