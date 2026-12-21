@@ -43,7 +43,7 @@ export default function Home() {
         </div>
       </main>
       <Footer />
-      <EnquiryModal />
+      <EnquiryModal brochure={Boolean(process.env.BROCHURE_URL)} />
       <FloatingActions />
       <HeroIntro />
       <Loader />

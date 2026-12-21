@@ -45,7 +45,7 @@ const FIRST_NAME = { key: "firstName", input: "name" };
 const LAST_NAME = { key: "lastName", input: "name" };
 const PHONE = { key: "phone", input: "phone" };
 
-// Same seven-step path as the Mövenpick assistant; brokers get their own short path.
+// Buyers: seven short steps (role, intent, bedrooms, budget, first name, last name, phone); brokers get their own short path.
 const FLOWS = {
   buyer: [
     ROLE_STEP,

@@ -166,15 +166,16 @@ function PhoneField({ id, error }) {
   );
 }
 
-// Haus 99 brochure, hosted on Cloudflare. Set NEXT_PUBLIC_BROCHURE_URL in Render (then
-// redeploy); until it is set, brochure requests get the "we will send it" message.
-const BROCHURE_URL = process.env.NEXT_PUBLIC_BROCHURE_URL ?? "";
+// Haus 99 brochure, downloaded from this site (see app/brochure/route.js). Only offered
+// once BROCHURE_URL is set in Render; until then brochure requests get the "we will send
+// it" message.
+const BROCHURE_URL = "/brochure";
 
 /**
  * Enquiry form shared by the Contact section and the pop-up.
  * `idPrefix` keeps element ids unique when the form appears more than once on the page.
  */
-export default function EnquiryForm({ idPrefix, intent = "register" }) {
+export default function EnquiryForm({ idPrefix, intent = "register", brochure: hasBrochure = false }) {
   const [state, formAction, pending] = useActionState(submitEnquiry, { status: "idle" });
   const errors = state.status === "invalid" ? state.errors : {};
   const id = (name) => `${idPrefix}-${name}`;
@@ -183,7 +184,7 @@ export default function EnquiryForm({ idPrefix, intent = "register" }) {
   // downloads. Also when the lead could not be forwarded, so the visitor still gets it.
   const brochure =
     intent === "brochure" &&
-    BROCHURE_URL &&
+    hasBrochure &&
     (state.status === "success" || (state.status === "error" && state.code !== "limited"));
 
   useEffect(() => {
@@ -191,9 +192,6 @@ export default function EnquiryForm({ idPrefix, intent = "register" }) {
     const link = document.createElement("a");
     link.href = BROCHURE_URL;
     link.download = "";
-    // A new tab, so a browser that opens the PDF instead of saving it keeps the site open.
-    link.target = "_blank";
-    link.rel = "noopener";
     document.body.append(link);
     link.click();
     link.remove();
@@ -207,7 +205,7 @@ export default function EnquiryForm({ idPrefix, intent = "register" }) {
           {brochure ? (
             <>
               Your Haus 99 brochure is downloading. If it does not start,{" "}
-              <a href={BROCHURE_URL} target="_blank" rel="noopener" className="underline underline-offset-4 hover:text-gold-light">
+              <a href={BROCHURE_URL} download className="underline underline-offset-4 hover:text-gold-light">
                 download it here
               </a>
               .
