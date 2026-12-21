@@ -87,16 +87,17 @@ export default function Footer() {
           <div className="xl:pt-px">
             <h2 className={HEADING}>Contact</h2>
             <address className={`${LIST} not-italic`}>
-              <p>Office 604, Bay Square, Building 13</p>
+              <p>Bay Square, Building 13, Office 604</p>
               <p>Business Bay, Dubai, UAE</p>
+              <p>P.O. Box 333917</p>
               <p>
                 <a href="tel:+97145646387" className={LINK}>
                   +971 4 564 6387
                 </a>
               </p>
               <p>
-                <a href="mailto:sales@refinedubai.com" className={LINK}>
-                  sales@refinedubai.com
+                <a href="mailto:info@hausen.ae" className={LINK}>
+                  info@hausen.ae
                 </a>
               </p>
             </address>

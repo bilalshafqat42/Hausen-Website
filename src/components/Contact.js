@@ -41,9 +41,11 @@ export default function Contact() {
             <div>
               <p className={SMALL_LABEL}>Visit</p>
               <p className="mt-[6px] font-body text-[16px] font-light leading-[27px]">
-                Office 604, Bay Square, Building 13
+                Bay Square, Building 13, Office 604
                 <br />
                 Business Bay, Dubai, UAE
+                <br />
+                P.O. Box 333917
               </p>
             </div>
             <div>
@@ -58,10 +60,10 @@ export default function Contact() {
             <div>
               <p className={SMALL_LABEL}>Email</p>
               <a
-                href="mailto:sales@refinedubai.com"
+                href="mailto:info@hausen.ae"
                 className="mt-[7px] inline-block font-body text-[16px] font-light leading-[27px] transition-colors hover:text-gold-light"
               >
-                sales@refinedubai.com
+                info@hausen.ae
               </a>
             </div>
           </address>

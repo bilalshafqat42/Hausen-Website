@@ -65,11 +65,11 @@ const EN = {
     agency: "Please enter your agency name.",
     phone: "Please enter a valid phone number.",
     not_connected:
-      "Online enquiries are not connected yet. Please email sales@refinedubai.com or call +971 4 564 6387.",
-    failed: "Sorry, we could not send your enquiry. Please try again or email sales@refinedubai.com.",
+      "Online enquiries are not connected yet. Please email info@hausen.ae or call +971 4 564 6387.",
+    failed: "Sorry, we could not send your enquiry. Please try again or email info@hausen.ae.",
     invalid: "Some details were missing. Please start again.",
     limited:
-      "You have sent several enquiries in a short time. Please try again in a few minutes or email sales@refinedubai.com.",
+      "You have sent several enquiries in a short time. Please try again in a few minutes or email info@hausen.ae.",
   },
 };
 
@@ -152,10 +152,10 @@ const AR = {
     agency: "يرجى إدخال اسم الوكالة.",
     phone: "يرجى إدخال رقم هاتف صحيح.",
     not_connected:
-      "لم يتم تفعيل الاستفسارات عبر الإنترنت بعد. يرجى مراسلتنا على sales@refinedubai.com أو الاتصال على \u2066+971\u00a04\u00a0564\u00a06387\u2069.",
-    failed: "عذراً، تعذّر إرسال طلبك. يرجى المحاولة مرة أخرى أو مراسلتنا على sales@refinedubai.com.",
+      "لم يتم تفعيل الاستفسارات عبر الإنترنت بعد. يرجى مراسلتنا على info@hausen.ae أو الاتصال على \u2066+971\u00a04\u00a0564\u00a06387\u2069.",
+    failed: "عذراً، تعذّر إرسال طلبك. يرجى المحاولة مرة أخرى أو مراسلتنا على info@hausen.ae.",
     invalid: "بعض البيانات ناقصة. يرجى البدء من جديد.",
-    limited: "لقد أرسلت عدة طلبات خلال وقت قصير. يرجى المحاولة بعد بضع دقائق أو مراسلتنا على sales@refinedubai.com.",
+    limited: "لقد أرسلت عدة طلبات خلال وقت قصير. يرجى المحاولة بعد بضع دقائق أو مراسلتنا على info@hausen.ae.",
   },
 };
 
