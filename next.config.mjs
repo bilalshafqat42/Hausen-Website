@@ -35,14 +35,21 @@ const nextConfig = {
   images: {
     // 90 is used for the small Vision and Mission photos, whose sources are only 600px wide.
     qualities: [75, 90],
-    // AVIF first (smallest), WebP for browsers without AVIF.
-    formats: ["image/avif", "image/webp"],
+    // WebP only. AVIF is smaller but far heavier to encode: a tablet or laptop asking
+    // for several large photos at once pushed the server past Render Starter's 512 MB
+    // and crashed it (502s). Revisit AVIF only on a larger plan or behind a CDN cache.
+    formats: ["image/webp"],
     // Default sizes plus 460, so the 230px hero and loader logos on phones get a
     // close match instead of jumping from 384 to 640.
     imageSizes: [32, 48, 64, 96, 128, 256, 384, 460],
     // Resized images are cached for 30 days. Static imports have hashed names, so a new
     // image always gets a new address; replace a file in public/ under a new name.
     minimumCacheTTL: 2592000,
+  },
+  experimental: {
+    // Resize one image at a time, so a burst of requests queues instead of
+    // running out of memory.
+    imgOptConcurrency: 1,
   },
   turbopack: {
     rules: {
