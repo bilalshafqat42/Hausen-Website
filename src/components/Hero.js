@@ -53,14 +53,14 @@ export default function Hero() {
           <Link
             data-intro="cta"
             href="#haus-99"
-            className="flex h-[41px] w-[166px] items-center justify-center bg-gold text-[10px] uppercase tracking-[0.2em] text-forest transition-colors hover:bg-gold-light"
+            className="flex h-[41px] w-[166px] items-center justify-center bg-gold text-[10px] uppercase tracking-[0.2em] text-forest transition-colors btn-shine hover:bg-gold-light"
           >
             Discover Haus 99
           </Link>
           <Link
             data-intro="cta"
             href="#about"
-            className="flex h-[41px] w-[120px] items-center justify-center border border-white text-[10px] uppercase tracking-[0.2em] text-white transition-colors hover:border-gold hover:text-gold-light"
+            className="flex h-[41px] w-[120px] items-center justify-center border border-white text-[10px] uppercase tracking-[0.2em] text-white btn-fill"
           >
             Our Story
           </Link>

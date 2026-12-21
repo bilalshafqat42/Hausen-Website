@@ -96,14 +96,14 @@ export default function Haus99() {
             <a
               href="#register"
               data-enquiry="register"
-              className="flex h-[41px] items-center justify-center bg-gold px-[24px] font-body text-[10px] uppercase tracking-[0.2em] text-forest transition-colors hover:bg-gold-light"
+              className="flex h-[41px] items-center justify-center bg-gold px-[24px] font-body text-[10px] uppercase tracking-[0.2em] text-forest transition-colors btn-shine hover:bg-gold-light"
             >
               Register your interest
             </a>
             <a
               href="#register"
               data-enquiry="brochure"
-              className="flex h-[41px] items-center justify-center border border-gold px-[24px] font-body text-[10px] uppercase tracking-[0.2em] text-gold-light transition-colors hover:bg-gold hover:text-forest"
+              className="flex h-[41px] items-center justify-center border border-gold px-[24px] font-body text-[10px] uppercase tracking-[0.2em] text-gold-light btn-fill"
             >
               Download brochure
             </a>
