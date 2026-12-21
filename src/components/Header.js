@@ -163,8 +163,10 @@ export default function Header() {
           scrolled ? "py-3 lg:py-4" : "py-8 lg:py-[32px]"
         }`}
       >
-        <nav aria-label="Main" className="hidden lg:block">
-          <ul className="flex items-center gap-[52px]">
+        {/* Desktop: links on the left at the top of the page; once scrolled they move to
+            the right, next to Register Interest, and the logo takes the left. */}
+        <nav aria-label="Main" className={`hidden lg:block ${scrolled ? "order-2 ml-auto mr-10" : ""}`}>
+          <ul className={`flex items-center ${scrolled ? "gap-6 xl:gap-[52px]" : "gap-[52px]"}`}>
             {NAV_LINKS.map((link) => (
               <li key={link.href} data-intro="header">
                 <Link
@@ -178,17 +180,17 @@ export default function Header() {
           </ul>
         </nav>
 
-        {/* Phones and tablets: logo on the left once scrolled (the hero shows the big one). */}
+        {/* Logo on the left once scrolled; at the top the hero shows the big one. */}
         <a
           href="#"
           aria-label="Hausen Developments, back to top"
           aria-hidden={!scrolled}
           tabIndex={scrolled ? 0 : -1}
-          className={`transition-opacity duration-500 lg:hidden ${
-            scrolled ? "opacity-100" : "pointer-events-none opacity-0"
+          className={`order-1 transition-opacity duration-500 ${
+            scrolled ? "opacity-100" : "pointer-events-none opacity-0 lg:hidden"
           }`}
         >
-          <Image src="/logo/hausen-white.svg" alt="" width={96} height={56} className="h-auto w-[64px]" />
+          <Image src="/logo/hausen-white.svg" alt="" width={96} height={56} className="h-auto w-[64px] lg:w-[72px]" />
         </a>
 
         {/* Mobile menu button, on the right */}
@@ -200,7 +202,7 @@ export default function Header() {
           aria-controls="mobile-menu"
           aria-label="Open menu"
           data-intro="header"
-          className="flex h-11 w-11 flex-col items-end justify-center gap-[6px] lg:hidden"
+          className="order-3 flex h-11 w-11 flex-col items-end justify-center gap-[6px] lg:hidden"
         >
           <span className="block h-px w-6 bg-white" />
           <span className="block h-px w-6 bg-white" />
@@ -210,7 +212,7 @@ export default function Header() {
           href="#register"
           data-enquiry="register"
           data-intro="header"
-          className="hidden h-[41px] items-center justify-center border border-white px-[24px] text-[10px] uppercase tracking-[0.2em] text-white transition-colors hover:border-gold hover:bg-gold lg:flex"
+          className="order-3 hidden h-[41px] items-center justify-center border border-white px-[24px] text-[10px] uppercase tracking-[0.2em] text-white transition-colors hover:border-gold hover:bg-gold lg:flex"
         >
           Register Interest
         </a>
