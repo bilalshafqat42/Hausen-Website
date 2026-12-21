@@ -14,7 +14,7 @@ const COPY = {
  * ("register" or "brochure"). Those links point at #register, so without JavaScript
  * they still scroll to the form in the Contact section.
  */
-export default function EnquiryModal({ brochure = false }) {
+export default function EnquiryModal() {
   const dialogRef = useRef(null);
   const overlayRef = useRef(null);
   const panelRef = useRef(null);
@@ -156,7 +156,7 @@ export default function EnquiryModal({ brochure = false }) {
             {copy.title}
           </h2>
 
-          {open && <EnquiryForm key={session} idPrefix="dialog" intent={intent} brochure={brochure} />}
+          {open && <EnquiryForm key={session} idPrefix="dialog" intent={intent} />}
         </div>
       </div>
     </dialog>

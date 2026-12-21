@@ -166,16 +166,14 @@ function PhoneField({ id, error }) {
   );
 }
 
-// Haus 99 brochure, downloaded from this site (see app/brochure/route.js). Only offered
-// once BROCHURE_URL is set in Render; until then brochure requests get the "we will send
-// it" message.
+// Haus 99 brochure, downloaded from this site (see app/brochure/route.js).
 const BROCHURE_URL = "/brochure";
 
 /**
  * Enquiry form shared by the Contact section and the pop-up.
  * `idPrefix` keeps element ids unique when the form appears more than once on the page.
  */
-export default function EnquiryForm({ idPrefix, intent = "register", brochure: hasBrochure = false }) {
+export default function EnquiryForm({ idPrefix, intent = "register" }) {
   const [state, formAction, pending] = useActionState(submitEnquiry, { status: "idle" });
   const errors = state.status === "invalid" ? state.errors : {};
   const id = (name) => `${idPrefix}-${name}`;
@@ -184,7 +182,6 @@ export default function EnquiryForm({ idPrefix, intent = "register", brochure: h
   // downloads. Also when the lead could not be forwarded, so the visitor still gets it.
   const brochure =
     intent === "brochure" &&
-    hasBrochure &&
     (state.status === "success" || (state.status === "error" && state.code !== "limited"));
 
   useEffect(() => {
@@ -210,8 +207,6 @@ export default function EnquiryForm({ idPrefix, intent = "register", brochure: h
               </a>
               .
             </>
-          ) : intent === "brochure" ? (
-            "Your request has been received. Our team will send you the Haus 99 brochure shortly."
           ) : (
             "Your enquiry has been received. One of our property advisors will be in touch shortly."
           )}
