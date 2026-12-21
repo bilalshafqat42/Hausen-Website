@@ -56,7 +56,7 @@ export default function Approach() {
               relevance, offering residents considered spaces to exercise, decompress and spend time
               together.
             </p>
-            <p className="text-ink">
+            <p className="text-stone-light">
               Operating at a boutique scale keeps us intimately involved in every project, maintaining
               personal accountability from the first blueprint to the final finish.
             </p>

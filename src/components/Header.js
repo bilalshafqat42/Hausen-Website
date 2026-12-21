@@ -23,6 +23,15 @@ export default function Header() {
   const closeRef = useRef(null);
   const timeline = useRef(null);
   const pendingHref = useRef("");
+  const [scrolled, setScrolled] = useState(false);
+
+  // The bar stays at the top and gains its background once scrolled.
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   // Mobile menu, as on the Oceara site: the panel wipes across from the left, then the
   // close button, logo and links settle in one after another.
@@ -139,8 +148,21 @@ export default function Header() {
   }, [open]);
 
   return (
-    <header className="absolute inset-x-0 top-0 z-50 bg-transparent">
-      <div className="container-site flex items-center justify-between py-8 lg:py-[32px]">
+    <header className="fixed inset-x-0 top-0 z-50 bg-transparent">
+      {/* On every screen size: once the page scrolls, the bar turns translucent green.
+          The colour sits on its own layer: a blur on the header itself would trap the
+          full-screen menu below inside the bar. */}
+      <div
+        aria-hidden="true"
+        className={`absolute inset-0 bg-forest/85 backdrop-blur-md transition-opacity duration-500 ${
+          scrolled ? "opacity-100" : "opacity-0"
+        }`}
+      />
+      <div
+        className={`container-site relative flex items-center justify-between transition-[padding] duration-500 ${
+          scrolled ? "py-3 lg:py-4" : "py-8 lg:py-[32px]"
+        }`}
+      >
         <nav aria-label="Main" className="hidden lg:block">
           <ul className="flex items-center gap-[52px]">
             {NAV_LINKS.map((link) => (
@@ -156,7 +178,20 @@ export default function Header() {
           </ul>
         </nav>
 
-        {/* Mobile menu button */}
+        {/* Phones and tablets: logo on the left once scrolled (the hero shows the big one). */}
+        <a
+          href="#"
+          aria-label="Hausen Developments, back to top"
+          aria-hidden={!scrolled}
+          tabIndex={scrolled ? 0 : -1}
+          className={`transition-opacity duration-500 lg:hidden ${
+            scrolled ? "opacity-100" : "pointer-events-none opacity-0"
+          }`}
+        >
+          <Image src="/logo/hausen-white.svg" alt="" width={96} height={56} className="h-auto w-[64px]" />
+        </a>
+
+        {/* Mobile menu button, on the right */}
         <button
           ref={burgerRef}
           type="button"
@@ -165,7 +200,7 @@ export default function Header() {
           aria-controls="mobile-menu"
           aria-label="Open menu"
           data-intro="header"
-          className="flex h-11 w-11 flex-col items-start justify-center gap-[6px] lg:hidden"
+          className="flex h-11 w-11 flex-col items-end justify-center gap-[6px] lg:hidden"
         >
           <span className="block h-px w-6 bg-white" />
           <span className="block h-px w-6 bg-white" />
@@ -175,7 +210,7 @@ export default function Header() {
           href="#register"
           data-enquiry="register"
           data-intro="header"
-          className="flex h-[41px] items-center justify-center border border-white px-5 text-[10px] uppercase tracking-[0.2em] text-white transition-colors hover:border-gold hover:bg-gold sm:px-[24px]"
+          className="hidden h-[41px] items-center justify-center border border-white px-[24px] text-[10px] uppercase tracking-[0.2em] text-white transition-colors hover:border-gold hover:bg-gold lg:flex"
         >
           Register Interest
         </a>
