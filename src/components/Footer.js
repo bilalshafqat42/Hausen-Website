@@ -14,7 +14,6 @@ const EXPLORE = [
 const SOCIAL = [
   { label: "Instagram", href: "https://www.instagram.com/hausendevelopments" },
   { label: "LinkedIn", href: "https://www.linkedin.com/company/hausen-developments/" },
-  { label: "YouTube", href: "https://www.youtube.com/@HausenDevelopments" },
 ];
 
 // Placeholder pages until Legal supplies the final text (see src/app/(legal)).
