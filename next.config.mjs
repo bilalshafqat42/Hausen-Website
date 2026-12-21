@@ -37,6 +37,9 @@ const nextConfig = {
     qualities: [75, 90],
     // AVIF first (smallest), WebP for browsers without AVIF.
     formats: ["image/avif", "image/webp"],
+    // Default sizes plus 460, so the 230px hero and loader logos on phones get a
+    // close match instead of jumping from 384 to 640.
+    imageSizes: [32, 48, 64, 96, 128, 256, 384, 460],
     // Resized images are cached for 30 days. Static imports have hashed names, so a new
     // image always gets a new address; replace a file in public/ under a new name.
     minimumCacheTTL: 2592000,
