@@ -25,7 +25,7 @@ export default function Header() {
   const pendingHref = useRef("");
   const [scrolled, setScrolled] = useState(false);
 
-  // Phones and tablets: the bar stays at the top and gains its background once scrolled.
+  // The bar stays at the top and gains its background once scrolled.
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
     onScroll();
@@ -148,19 +148,19 @@ export default function Header() {
   }, [open]);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 bg-transparent lg:absolute">
-      {/* Phones and tablets: once the page scrolls, the bar turns translucent green.
+    <header className="fixed inset-x-0 top-0 z-50 bg-transparent">
+      {/* On every screen size: once the page scrolls, the bar turns translucent green.
           The colour sits on its own layer: a blur on the header itself would trap the
           full-screen menu below inside the bar. */}
       <div
         aria-hidden="true"
-        className={`absolute inset-0 bg-forest/85 backdrop-blur-md transition-opacity duration-500 lg:hidden ${
+        className={`absolute inset-0 bg-forest/85 backdrop-blur-md transition-opacity duration-500 ${
           scrolled ? "opacity-100" : "opacity-0"
         }`}
       />
       <div
-        className={`container-site relative flex items-center justify-between transition-[padding] duration-500 lg:py-[32px] ${
-          scrolled ? "py-3" : "py-8"
+        className={`container-site relative flex items-center justify-between transition-[padding] duration-500 ${
+          scrolled ? "py-3 lg:py-4" : "py-8 lg:py-[32px]"
         }`}
       >
         <nav aria-label="Main" className="hidden lg:block">
