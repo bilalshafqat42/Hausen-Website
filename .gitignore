@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Brochure PDF is hosted on Cloudflare, not in the repo
+/public/brochure/

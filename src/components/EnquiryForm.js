@@ -166,6 +166,10 @@ function PhoneField({ id, error }) {
   );
 }
 
+// Haus 99 brochure, hosted on Cloudflare. Set NEXT_PUBLIC_BROCHURE_URL in Render (then
+// redeploy); until it is set, brochure requests get the "we will send it" message.
+const BROCHURE_URL = process.env.NEXT_PUBLIC_BROCHURE_URL ?? "";
+
 /**
  * Enquiry form shared by the Contact section and the pop-up.
  * `idPrefix` keeps element ids unique when the form appears more than once on the page.
@@ -175,14 +179,44 @@ export default function EnquiryForm({ idPrefix, intent = "register" }) {
   const errors = state.status === "invalid" ? state.errors : {};
   const id = (name) => `${idPrefix}-${name}`;
 
-  if (state.status === "success") {
+  // Brochure: once the form has been submitted (valid and not rate-limited), the file
+  // downloads. Also when the lead could not be forwarded, so the visitor still gets it.
+  const brochure =
+    intent === "brochure" &&
+    BROCHURE_URL &&
+    (state.status === "success" || (state.status === "error" && state.code !== "limited"));
+
+  useEffect(() => {
+    if (!brochure) return;
+    const link = document.createElement("a");
+    link.href = BROCHURE_URL;
+    link.download = "";
+    // A new tab, so a browser that opens the PDF instead of saving it keeps the site open.
+    link.target = "_blank";
+    link.rel = "noopener";
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }, [brochure]);
+
+  if (state.status === "success" || brochure) {
     return (
       <div role="status" className="js-field py-10 font-body text-white">
         <p className={LABEL}>Thank you</p>
         <p className="mt-5 text-[18px] font-light leading-[30px]">
-          {intent === "brochure"
-            ? "Your request has been received. Our team will send you the Haus 99 brochure shortly."
-            : "Your enquiry has been received. One of our property advisors will be in touch shortly."}
+          {brochure ? (
+            <>
+              Your Haus 99 brochure is downloading. If it does not start,{" "}
+              <a href={BROCHURE_URL} target="_blank" rel="noopener" className="underline underline-offset-4 hover:text-gold-light">
+                download it here
+              </a>
+              .
+            </>
+          ) : intent === "brochure" ? (
+            "Your request has been received. Our team will send you the Haus 99 brochure shortly."
+          ) : (
+            "Your enquiry has been received. One of our property advisors will be in touch shortly."
+          )}
         </p>
       </div>
     );
