@@ -8,7 +8,10 @@ import { CHAT_OPTIONS } from "@/lib/chat-options";
 import { COPY } from "@/lib/chat-copy";
 
 // Optional: digits of the sales WhatsApp number, set in the hosting environment.
-const WHATSAPP = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "").replace(/\D/g, "");
+// A UAE landline (+971 2/3/4/6/7/9) cannot take WhatsApp, so it is ignored: visitors then
+// see Call buttons and the brochure download instead of a WhatsApp link that would not open.
+const WHATSAPP_DIGITS = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "").replace(/\D/g, "");
+const WHATSAPP = /^971[234679]/.test(WHATSAPP_DIGITS) ? "" : WHATSAPP_DIGITS;
 const OFFICE_PHONE = { label: "+971 4 564 6387", href: "tel:+97145646387" };
 
 const COUNTRIES = [
