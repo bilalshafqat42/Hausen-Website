@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import gsap from "gsap";
-import { submitChatLead } from "@/app/actions";
+import { requestCallback, submitChatLead } from "@/app/actions";
 import { CHAT_OPTIONS } from "@/lib/chat-options";
 import { COPY } from "@/lib/chat-copy";
 
@@ -36,43 +36,100 @@ const COUNTRIES = [
   ["US", "+1", "United States / Canada"],
 ];
 const QUICK_COUNTRIES = ["AE", "SA", "RU", "GB", "IN", "EG"];
-const NAME_RE = /^[\p{L}\p{M}' .-]{1,80}$/u;
+// At least two letters; letters, spaces, apostrophes, dots and hyphens only.
+const NAME_RE = /^(?=.*\p{L}.*\p{L})[\p{L}\p{M}' .-]{2,80}$/u;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const options = (list) => list.map((value) => ({ value }));
 
 const ROLE_STEP = { key: "role", options: [{ value: "buyer" }, { value: "broker" }] };
-const FIRST_NAME = { key: "firstName", input: "name" };
-const LAST_NAME = { key: "lastName", input: "name" };
-const PHONE = { key: "phone", input: "phone" };
+const CONTACT = [
+  { key: "firstName", input: "name" },
+  { key: "lastName", input: "name" },
+  { key: "phone", input: "phone" },
+  { key: "email", input: "email" },
+];
 
-// Buyers: seven short steps (role, intent, bedrooms, budget, first name, last name, phone); brokers get their own short path.
+// Buyers answer eight short steps, brokers nine (they also give their company).
+// The enquiry is sent as soon as the email is in.
 const FLOWS = {
   buyer: [
     ROLE_STEP,
     { key: "intent", options: options(CHAT_OPTIONS.intent) },
     { key: "bedrooms", options: options(CHAT_OPTIONS.bedrooms) },
     { key: "budget", options: options(CHAT_OPTIONS.budget) },
-    FIRST_NAME,
-    LAST_NAME,
-    PHONE,
+    ...CONTACT,
   ],
   broker: [
     ROLE_STEP,
     { key: "client", options: options(CHAT_OPTIONS.client) },
-    FIRST_NAME,
-    LAST_NAME,
-    { key: "agency", input: "agency" },
-    PHONE,
+    { key: "bedrooms", say: "bedroomsBroker", options: options(CHAT_OPTIONS.bedrooms) },
+    { key: "budget", say: "budgetBroker", options: options(CHAT_OPTIONS.budget) },
+    { key: "company", input: "company" },
+    ...CONTACT,
   ],
 };
 
 const INTRO = ["intro1", "intro2", "role"];
+
+// How the chat ends depends on how ready the visitor is. Ready visitors see Call first,
+// those still shortlisting see WhatsApp first; everyone else gets the brochure.
+const READY = {
+  "Actively looking and ready to book": "call",
+  "Yes, actively closing": "call",
+  "Shortlisting options": "whatsapp",
+  "Yes, shortlisting for them": "whatsapp",
+};
+
+// Dubai is UTC+4 all year (no daylight saving).
+const dubaiNow = () => new Date(Date.now() + 4 * 3600e3);
+const isWeekday = (day) => day >= 1 && day <= 5;
+function inOfficeHours() {
+  const now = dubaiNow();
+  const hour = now.getUTCHours();
+  return isWeekday(now.getUTCDay()) && hour >= 9 && hour < 17;
+}
+
+// Call-back times for the next working day (and later today, if there is still time).
+function callSlots(lang) {
+  const now = dubaiNow();
+  const day = now.getUTCDay();
+  const list = [];
+  if (isWeekday(day) && now.getUTCHours() < 10) list.push([0, "10:00-12:00"]);
+  if (isWeekday(day) && now.getUTCHours() < 15) list.push([0, "15:00-17:00"]);
+  let ahead = 1;
+  while (!isWeekday((day + ahead) % 7)) ahead += 1;
+  list.push([ahead, "10:00-12:00"], [ahead, "15:00-17:00"]);
+
+  const slots = list.map(([days, time]) => {
+    const date = new Date(now.getTime() + days * 864e5);
+    const name = (l) =>
+      days === 0
+        ? COPY[l].today
+        : days === 1
+          ? COPY[l].tomorrow
+          : new Intl.DateTimeFormat(l === "ar" ? "ar-AE" : "en-GB", { weekday: "long", timeZone: "UTC" }).format(date);
+    const stamp = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(date);
+    const label = `${name(lang)} ${time}`;
+    return {
+      value: `${name("en")} ${stamp}, ${time} (Dubai time)`,
+      label,
+      say: lang === "en" && days < 2 ? label.toLowerCase() : label,
+    };
+  });
+  const anytime = COPY[lang].anytime;
+  return [...slots, { value: "Anytime", label: anytime, say: lang === "en" ? anytime.toLowerCase() : anytime }];
+}
 
 // What the visitor sees for a chosen answer, in the current language.
 function optionLabel(t, key, value) {
   if (key === "role") return t.roles[value];
   return t.options[value] ?? value;
 }
+
+const sayKey = (step) => step.say ?? step.key;
+
+const waLink = (text) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
 
 // Arabic-Indic and Persian digits typed on Arabic keyboards become 0-9.
 const toLatinDigits = (value) =>
@@ -81,8 +138,30 @@ const toLatinDigits = (value) =>
 const reduceMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// Remembered for this visit only, so the chat does not pop up or nudge twice.
+function once(key) {
+  try {
+    if (sessionStorage.getItem(key)) return false;
+    sessionStorage.setItem(key, "1");
+  } catch {
+    // Storage blocked: carry on.
+  }
+  return true;
+}
+const seen = (key) => {
+  try {
+    return Boolean(sessionStorage.getItem(key));
+  } catch {
+    return false;
+  }
+};
+
 const ROUND_BUTTON =
   "grid size-14 place-items-center rounded-full border border-gold/60 bg-forest text-gold-light shadow-[0_10px_24px_rgba(0,0,0,0.28)] transition-colors hover:bg-[#063120] hover:text-white focus-visible:outline-offset-4";
+const CARD_BUTTON = "grid h-10 place-items-center rounded-[8px] text-[12px] font-medium transition-colors";
+const SOLID = `${CARD_BUTTON} bg-forest text-white hover:bg-[#063120] disabled:opacity-70`;
+const OUTLINE = `${CARD_BUTTON} border border-forest/25 hover:border-forest disabled:opacity-70`;
+const WHATSAPP_BUTTON = `${CARD_BUTTON} bg-[#1f7a3f] text-white hover:bg-[#176532]`;
 
 /**
  * Floating buttons, bottom right: back to top, and a guided chat assistant that collects
@@ -93,12 +172,17 @@ export default function FloatingActions() {
   const [lift, setLift] = useState(0);
   const [open, setOpen] = useState(false);
   const [started, setStarted] = useState(false);
+  const [teaser, setTeaser] = useState(false);
   const [messages, setMessages] = useState([]);
   const [typing, setTyping] = useState(false);
   const [answers, setAnswers] = useState({});
   const [stepIndex, setStepIndex] = useState(0);
-  const [phase, setPhase] = useState("steps"); // steps | review | done | error
+  const [phase, setPhase] = useState("steps"); // steps | sending | done | error
   const [errorMessage, setErrorMessage] = useState("");
+  const [reference, setReference] = useState("");
+  const [close, setClose] = useState(null); // { mode: talk | schedule | nurture, first: call | whatsapp }
+  const [booked, setBooked] = useState(null);
+  const [bookError, setBookError] = useState("");
   const [pending, startTransition] = useTransition();
   const [lang, setLang] = useState("en");
   const t = COPY[lang];
@@ -169,16 +253,22 @@ export default function FloatingActions() {
     setStepIndex(0);
     setPhase("steps");
     setErrorMessage("");
+    setReference("");
+    setClose(null);
+    setBooked(null);
+    setBookError("");
     botSay(INTRO);
   }, [botSay]);
 
-  const openChat = () => {
+  const openChat = useCallback(() => {
     setOpen(true);
+    setTeaser(false);
+    once("hausen-chat-seen");
     if (!started) {
       setStarted(true);
       botSay(INTRO);
     }
-  };
+  }, [started, botSay]);
 
   const closeChat = useCallback(() => {
     const panel = panelRef.current;
@@ -197,6 +287,44 @@ export default function FloatingActions() {
       onComplete: done,
     });
   }, []);
+
+  // Once per visit: open the chat after 6 seconds on larger screens, and show a short
+  // nudge after 15 seconds or 40% of the page. Never while the visitor is typing, or
+  // over the enquiry pop-up or the menu, and never once they have opened the chat.
+  useEffect(() => {
+    if (started || seen("hausen-chat-seen")) return;
+    const busy = () =>
+      document.documentElement.classList.contains("is-loading") ||
+      document.documentElement.style.overflow === "hidden" ||
+      document.querySelector("dialog[open]") ||
+      document.activeElement?.matches("input, textarea, select");
+
+    const autoOpen = setTimeout(() => {
+      if (!busy() && window.matchMedia("(min-width: 768px)").matches) openChat();
+    }, 6000);
+
+    let hide;
+    const nudge = () => {
+      if (busy() || !once("hausen-chat-teaser")) return;
+      setTeaser(true);
+      hide = setTimeout(() => setTeaser(false), 8000);
+    };
+    const nudgeTimer = setTimeout(nudge, 15000);
+    const onScroll = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (max > 0 && window.scrollY / max >= 0.4) {
+        window.removeEventListener("scroll", onScroll);
+        nudge();
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      clearTimeout(autoOpen);
+      clearTimeout(nudgeTimer);
+      clearTimeout(hide);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [started, openChat]);
 
   // Animate the panel in and move focus into it.
   useLayoutEffect(() => {
@@ -219,27 +347,16 @@ export default function FloatingActions() {
   useEffect(() => {
     const log = logRef.current;
     if (log) log.scrollTo({ top: log.scrollHeight, behavior: reduceMotion() ? "auto" : "smooth" });
-  }, [messages, typing, phase, stepIndex]);
+  }, [messages, typing, phase, stepIndex, booked]);
 
-  const answer = (value) => {
-    push(step.options ? { from: "you", key: step.key, value } : { from: "you", text: value, ltr: step.key === "phone" });
-    const next = { ...answers, [step.key]: value };
-    const nextFlow = FLOWS[next.role];
-    const nextIndex = stepIndex + 1;
-    setAnswers(next);
-    setStepIndex(nextIndex);
-    if (nextIndex < nextFlow.length) {
-      botSay([nextFlow[nextIndex].key], { firstName: next.firstName });
-    } else {
-      setPhase("waiting");
-      botSay(["review"], undefined, () => setPhase("review"));
-    }
-  };
-
-  const submit = () => {
+  const submit = (data) => {
+    setPhase("sending");
     startTransition(async () => {
-      const result = await submitChatLead({ ...answers, lang });
+      const result = await submitChatLead({ ...data, lang, page: window.location.href });
       if (result.status === "success") {
+        const first = READY[data.role === "broker" ? data.client : data.intent];
+        setReference(result.reference);
+        setClose({ mode: !first ? "nurture" : inOfficeHours() ? "talk" : "schedule", first });
         setPhase("done");
       } else {
         setErrorMessage(result.code ?? "failed");
@@ -248,15 +365,69 @@ export default function FloatingActions() {
     });
   };
 
+  const answer = (value) => {
+    push(
+      step.options
+        ? { from: "you", key: step.key, value }
+        : { from: "you", text: value, ltr: step.key === "phone" || step.key === "email" },
+    );
+    const next = { ...answers, [step.key]: value };
+    const nextFlow = FLOWS[next.role];
+    const nextIndex = stepIndex + 1;
+    setAnswers(next);
+    setStepIndex(nextIndex);
+    if (nextIndex < nextFlow.length) {
+      botSay([sayKey(nextFlow[nextIndex])], { firstName: next.firstName });
+    } else {
+      submit(next);
+    }
+  };
+
+  // Ask for the contact details again (brokers from their company name).
+  const editDetails = () => {
+    const index = flow.findIndex((s) => s.key === (answers.role === "broker" ? "company" : "firstName"));
+    setStepIndex(index);
+    setPhase("steps");
+    setErrorMessage("");
+    botSay([sayKey(flow[index])]);
+  };
+
+  const book = (slot) => {
+    setBookError("");
+    startTransition(async () => {
+      const result = await requestCallback({ ...answers, lang, page: window.location.href, reference, slot: slot.value });
+      if (result.status === "success") setBooked(slot);
+      else setBookError(t.errors[result.code] ?? t.errors.failed);
+    });
+  };
+
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" });
   };
 
   const answered = phase === "steps" ? stepIndex : flow.length;
+  const broker = answers.role === "broker";
+  const waVars = { firstName: answers.firstName, company: answers.company, unit: optionLabel(t, "bedrooms", answers.bedrooms) };
+  const callButton = (
+    <a key="call" href={OFFICE_PHONE.href} className={close?.first === "call" ? SOLID : OUTLINE}>
+      <span>
+        {t.callNow} <bdi dir="ltr">{OFFICE_PHONE.label}</bdi>
+      </span>
+    </a>
+  );
+  const whatsappButton = (label, text) =>
+    WHATSAPP && (
+      <a key="wa" href={waLink(text)} target="_blank" rel="noopener noreferrer" className={WHATSAPP_BUTTON}>
+        {label}
+      </a>
+    );
 
   return (
-    <div className="pointer-events-none fixed bottom-4 right-4 z-40 flex flex-col items-end gap-4 font-body sm:bottom-6 sm:right-6">
-      {/* Chat panel: above the buttons on desktop, a bottom sheet on phones and tablets. */}
+    <div
+      className={`pointer-events-none fixed bottom-4 right-4 flex flex-col items-end gap-4 font-body sm:bottom-6 sm:right-6 ${open ? "z-[55]" : "z-40"}`}
+    >
+      {/* Chat panel: above the buttons on desktop, a bottom sheet on phones and tablets.
+          While open it sits above the sticky header, so the menu button cannot cover it. */}
       <section
         ref={panelRef}
         id="chat-panel"
@@ -267,7 +438,7 @@ export default function FloatingActions() {
         tabIndex={-1}
         inert={!open}
         onKeyDown={(event) => event.key === "Escape" && closeChat()}
-        className={`pointer-events-auto invisible flex-col overflow-hidden ${lang === "ar" ? "font-arabic" : ""} bg-ivory text-forest shadow-[0_24px_60px_rgba(0,0,0,0.35)] outline-none max-md:fixed max-md:inset-x-3 max-md:bottom-3 max-md:h-[min(620px,calc(100dvh-24px))] md:h-[min(620px,calc(100dvh-120px))] md:w-[380px] md:origin-bottom-right ${open ? "flex" : "hidden"} border border-gold/50`}
+        className={`pointer-events-auto invisible flex-col overflow-clip ${lang === "ar" ? "font-arabic" : ""} bg-ivory text-forest shadow-[0_24px_60px_rgba(0,0,0,0.35)] outline-none max-md:fixed max-md:inset-x-3 max-md:bottom-3 max-md:h-[min(620px,calc(100dvh-24px))] md:h-[min(620px,calc(100dvh-120px))] md:w-[380px] md:origin-bottom-right ${open ? "flex" : "hidden"} border border-gold/50`}
       >
         <header className="flex items-center gap-2 border-b border-gold/30 bg-forest px-4 py-3 text-white">
           <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full border border-gold/60">
@@ -386,100 +557,109 @@ export default function FloatingActions() {
                 </ul>
               )}
               {step.input === "phone" && <PhoneStep t={t} onDone={answer} />}
-              {(step.input === "name" || step.input === "agency") && (
-                <TextStep key={step.key} t={t} step={step} vars={answers} onDone={answer} />
+              {step.input && step.input !== "phone" && (
+                <TextStep key={`${step.key}-${messages.length}`} t={t} step={step} vars={answers} onDone={answer} />
               )}
             </div>
           )}
 
-          {phase === "review" && (
-            <div className="mt-4 rounded-[12px] border border-forest/15 bg-white p-4 motion-safe:animate-[chat-in_0.35s_ease-out]">
-              <dl>
-                {reviewRows(t, answers).map(([label, value, ltr]) => (
-                  <div key={label} className="grid grid-cols-[96px_1fr] gap-2 border-b border-forest/10 py-2 text-[12.5px] last:border-0">
-                    <dt className="font-medium text-forest/60">{label}</dt>
-                    <dd className="break-words">
-                      <bdi dir={ltr ? "ltr" : undefined}>{value}</bdi>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+          {phase === "sending" && (
+            <p role="status" className="mt-4 text-center text-[13px] text-forest/70">
+              {t.sending}
+            </p>
+          )}
+
+          {phase === "error" && (
+            <div
+              role="alert"
+              className="mt-4 rounded-[12px] border border-[#9d2929]/30 bg-white p-5 text-center motion-safe:animate-[chat-in_0.35s_ease-out]"
+            >
+              <p className="text-[15px] font-medium">{t.errorTitle}</p>
+              <p className="mt-2 text-[13px] leading-[1.5] text-[#9d2929]">{t.errors[errorMessage] ?? t.errors.failed}</p>
               <div className="mt-4 grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={restart}
-                  disabled={pending}
-                  className="h-10 rounded-[8px] border border-forest/25 text-[12px] font-medium transition-colors hover:border-forest"
-                >
-                  {t.edit}
+                <button type="button" onClick={editDetails} disabled={pending} className={OUTLINE}>
+                  {t.editDetails}
                 </button>
-                <button
-                  type="button"
-                  onClick={submit}
-                  disabled={pending}
-                  className="h-10 rounded-[8px] bg-forest text-[12px] font-medium text-white transition-colors hover:bg-[#063120] disabled:opacity-70"
-                >
-                  {pending ? t.sending : t.send}
+                <button type="button" onClick={() => submit(answers)} disabled={pending} className={SOLID}>
+                  {pending ? t.sending : t.tryAgain}
                 </button>
               </div>
             </div>
           )}
 
-          {(phase === "done" || phase === "error") && (
+          {phase === "done" && close && (
             <div
               role="status"
               className="mt-4 rounded-[12px] border border-forest/15 bg-white p-5 text-center motion-safe:animate-[chat-in_0.35s_ease-out]"
             >
-              {phase === "done" ? (
+              <p className={`text-[20px] leading-tight ${lang === "ar" ? "font-medium" : "font-serif"}`}>
+                {t.thanks(answers.firstName)}
+              </p>
+
+              {close.mode === "talk" && (
                 <>
-                  <p className={`text-[22px] leading-tight ${lang === "ar" ? "font-medium" : "font-serif"}`}>
-                    {t.thanks(answers.firstName)}
-                  </p>
-                  <p className="mt-2 text-[13px] leading-[1.5] text-forest/75">{t.followUp}</p>
+                  <p className="mt-2 text-[13px] leading-[1.5] text-forest/75">{t.talkNow[answers.role]}</p>
+                  <div className="mt-4 flex flex-col gap-2">
+                    {(close.first === "call"
+                      ? [callButton, whatsappButton(t.whatsapp, t.wa[broker ? "brokerTalk" : "buyerTalk"](waVars))]
+                      : [whatsappButton(t.whatsapp, t.wa[broker ? "brokerTalk" : "buyerTalk"](waVars)), callButton]
+                    ).filter(Boolean)}
+                  </div>
                 </>
-              ) : (
-                <p className="text-[13px] leading-[1.5] text-[#9d2929]">
-                  {t.errors[errorMessage] ?? t.errors.failed}
-                </p>
               )}
-              <div className="mt-4 flex flex-col gap-2">
-                {phase === "error" && (
-                  <button
-                    type="button"
-                    onClick={submit}
-                    disabled={pending}
-                    className="h-10 rounded-[8px] bg-forest text-[12px] font-medium text-white disabled:opacity-70"
-                  >
-                    {pending ? t.sending : t.tryAgain}
-                  </button>
-                )}
-                {WHATSAPP ? (
-                  <a
-                    href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(t.whatsappText)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="grid h-10 place-items-center rounded-[8px] bg-[#1f7a3f] text-[12px] font-medium text-white transition-colors hover:bg-[#176532]"
-                  >
-                    {t.whatsapp}
-                  </a>
+
+              {close.mode === "schedule" &&
+                (booked ? (
+                  <p className="mt-2 text-[13px] leading-[1.5] text-forest/75">{t.booked(booked.say)}</p>
                 ) : (
-                  <a
-                    href={OFFICE_PHONE.href}
-                    className="grid h-10 place-items-center rounded-[8px] border border-forest/25 text-[12px] font-medium transition-colors hover:border-forest"
-                  >
-                    <span>
-                      {t.call} <bdi dir="ltr">{OFFICE_PHONE.label}</bdi>
-                    </span>
-                  </a>
-                )}
-                <button
-                  type="button"
-                  onClick={restart}
-                  className="h-10 text-[12px] font-medium text-forest/70 underline-offset-4 hover:underline"
-                >
-                  {t.restart}
-                </button>
-              </div>
+                  <>
+                    <p className="mt-2 text-[13px] leading-[1.5] text-forest/75">{t.schedule}</p>
+                    <ul className="mt-4 flex flex-col gap-2">
+                      {callSlots(lang).map((slot) => (
+                        <li key={slot.value}>
+                          <button type="button" onClick={() => book(slot)} disabled={pending} className={`${OUTLINE} w-full`}>
+                            <bdi>{slot.label}</bdi>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    {pending && <p className="mt-2 text-[12px] text-forest/70">{t.booking}</p>}
+                    {bookError && <p className="mt-2 text-[12px] text-[#9d2929]">{bookError}</p>}
+                  </>
+                ))}
+              {close.mode === "schedule" && WHATSAPP && (
+                <div className="mt-2 flex flex-col">
+                  {whatsappButton(t.messageUs, t.wa[broker ? "brokerTalk" : "buyerTalk"](waVars))}
+                </div>
+              )}
+
+              {close.mode === "nurture" &&
+                (WHATSAPP ? (
+                  <>
+                    <p className="mt-2 text-[13px] leading-[1.5] text-forest/75">{t.nurture[answers.role]}</p>
+                    <div className="mt-4 flex flex-col">
+                      {whatsappButton(t.nurtureButton[answers.role], t.wa[broker ? "brokerNurture" : "buyerNurture"](waVars))}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p className="mt-2 text-[13px] leading-[1.5] text-forest/75">{t.nurtureNoWhatsapp}</p>
+                    <a href="/brochure" download className={`${SOLID} mt-4`}>
+                      {t.downloadBrochure}
+                    </a>
+                  </>
+                ))}
+
+              <p className="mt-4 text-[12px] text-forest/60">
+                {t.reference}: <bdi dir="ltr" className="font-medium text-forest">{reference}</bdi>
+              </p>
+              <button
+                type="button"
+                onClick={restart}
+                className="mt-2 h-10 text-[12px] font-medium text-forest/70 underline-offset-4 hover:underline"
+              >
+                {t.startNew}
+              </button>
             </div>
           )}
         </div>
@@ -507,6 +687,15 @@ export default function FloatingActions() {
         </button>
 
         <div className="group relative pointer-events-auto">
+          {teaser && !open && (
+            <button
+              type="button"
+              onClick={openChat}
+              className="absolute bottom-[calc(100%+12px)] right-0 whitespace-nowrap rounded-full bg-forest px-4 py-2 text-[12px] font-medium text-white shadow-lg motion-safe:animate-[chat-in_0.35s_ease-out]"
+            >
+              {t.teaser}
+            </button>
+          )}
           <span
             aria-hidden="true"
             className="pointer-events-none absolute right-[calc(100%+12px)] top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-forest px-4 py-2 text-[12px] font-medium text-white opacity-0 shadow-lg transition-opacity duration-300 group-hover:opacity-100 max-md:hidden"
@@ -542,58 +731,53 @@ export default function FloatingActions() {
   );
 }
 
-function reviewRows(t, a) {
-  const label = (key) => optionLabel(t, key, a[key]);
-  const rows = [[t.review.role, label("role")]];
-  if (a.role === "broker") {
-    rows.push([t.review.client, label("client")], [t.review.agency, a.agency]);
-  } else {
-    rows.push(
-      [t.review.intent, label("intent")],
-      [t.review.bedrooms, label("bedrooms")],
-      [t.review.budget, label("budget")],
-    );
-  }
-  rows.push([t.review.name, `${a.firstName} ${a.lastName}`], [t.review.phone, a.phone, true]);
-  return rows;
-}
-
 const FIELD =
   "h-11 w-full rounded-[10px] border border-forest/25 bg-white px-3.5 text-[16px] font-light outline-none transition-colors placeholder:text-forest/60 focus:border-gold";
 const CONTINUE =
   "h-10 rounded-full bg-forest px-5 text-[12px] font-medium text-white transition-colors hover:bg-[#063120]";
 
+// Free-text steps: first and last name, company and email.
+const TEXT_STEPS = {
+  firstName: { test: (v) => NAME_RE.test(v), error: "name", max: 80, autoComplete: "given-name" },
+  lastName: { test: (v) => NAME_RE.test(v), error: "name", max: 80, autoComplete: "family-name" },
+  company: { test: (v) => v.length >= 2, error: "company", max: 120, autoComplete: "organization" },
+  email: { test: (v) => EMAIL_RE.test(v), error: "email", max: 254, autoComplete: "email", type: "email" },
+};
+
 function TextStep({ t, step, vars, onDone }) {
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
-  const isName = step.input === "name";
+  const rule = TEXT_STEPS[step.key];
   const id = `chat-${step.key}`;
 
   const submit = (event) => {
     event.preventDefault();
     const v = value.trim().replace(/\s+/g, " ");
-    if (isName ? !NAME_RE.test(v) : v.length < 2) {
-      setError(isName ? t.errors.name : t.errors.agency);
+    if (!rule.test(v)) {
+      setError(t.errors[rule.error]);
       return;
     }
-    onDone(v.slice(0, isName ? 80 : 120));
+    onDone(v.slice(0, rule.max));
   };
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-2">
       <label htmlFor={id} className="sr-only">
-        {t.say[step.key](vars)}
+        {t.say[sayKey(step)](vars)}
       </label>
       <input
         id={id}
+        type={rule.type ?? "text"}
+        inputMode={rule.type}
+        dir={rule.type === "email" ? "ltr" : undefined}
         autoFocus
         value={value}
         onChange={(e) => {
           setValue(e.target.value);
           setError("");
         }}
-        autoComplete={step.key === "firstName" ? "given-name" : step.key === "lastName" ? "family-name" : "organization"}
-        maxLength={isName ? 80 : 120}
+        autoComplete={rule.autoComplete}
+        maxLength={rule.max}
         placeholder={t.placeholders[step.key]}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}

@@ -6,6 +6,7 @@
 // Power Automate or Zapier endpoint). Keep that URL in the hosting environment, never in code.
 // Personal data is never logged here, in line with UAE PDPL data-minimisation.
 
+import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { CHAT_OPTIONS } from "@/lib/chat-options";
 import { validatePhone } from "@/lib/phone";
@@ -110,60 +111,83 @@ async function forward(lead) {
   return { status: "success" };
 }
 
-const NAME_RE = /^[\p{L}\p{M}' .-]{1,80}$/u;
+const NAME_RE = /^(?=.*\p{L}.*\p{L})[\p{L}\p{M}' .-]{2,80}$/u;
 
 function pick(value, max) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
-/** Lead from the floating chat assistant. Takes a plain object, validated again here. */
-export async function submitChatLead(input) {
-  const lead = {
+// Checks a chat lead again on the server. Returns the CRM fields, or null if anything is off.
+function chatLead(input) {
+  const a = {
     role: pick(input?.role, 20),
     intent: pick(input?.intent, 60),
+    client: pick(input?.client, 60),
     bedrooms: pick(input?.bedrooms, 30),
     budget: pick(input?.budget, 30),
-    client: pick(input?.client, 60),
-    agency: pick(input?.agency, 120),
+    company: pick(input?.company, 120),
     firstName: pick(input?.firstName, 80),
     lastName: pick(input?.lastName, 80),
     phone: pick(input?.phone, 32),
-    lang: input?.lang === "ar" ? "Arabic" : "English",
+    email: pick(input?.email, 254),
+    page: pick(input?.page, 500),
   };
-
-  const buyer = lead.role === "buyer";
-  const phone = validatePhone(lead.phone);
+  const buyer = a.role === "buyer";
+  const phone = validatePhone(a.phone);
   const valid =
-    ROLES[lead.role] &&
-    NAME_RE.test(lead.firstName) &&
-    NAME_RE.test(lead.lastName) &&
+    ROLES[a.role] &&
+    NAME_RE.test(a.firstName) &&
+    NAME_RE.test(a.lastName) &&
     phone.ok &&
-    (buyer
-      ? CHAT_OPTIONS.intent.includes(lead.intent) &&
-        CHAT_OPTIONS.bedrooms.includes(lead.bedrooms) &&
-        CHAT_OPTIONS.budget.includes(lead.budget)
-      : CHAT_OPTIONS.client.includes(lead.client));
+    EMAIL_RE.test(a.email) &&
+    CHAT_OPTIONS.bedrooms.includes(a.bedrooms) &&
+    CHAT_OPTIONS.budget.includes(a.budget) &&
+    (buyer ? CHAT_OPTIONS.intent.includes(a.intent) : CHAT_OPTIONS.client.includes(a.client) && a.company.length >= 2);
+  if (!valid) return null;
 
-  if (!valid) {
-    return {
-      status: "error",
-      code: "invalid",
-      message: "Some details were missing. Please start again.",
-    };
-  }
+  return {
+    project: "Haus 99",
+    source: "Hausen Website Chatbot",
+    form_source: "chat",
+    language: input?.lang === "ar" ? "Arabic" : "English",
+    firstName: a.firstName,
+    lastName: a.lastName,
+    role: ROLES[a.role],
+    phone: phone.e164,
+    email: a.email,
+    ...(buyer ? { buyingIntent: a.intent } : { clientStatus: a.client, company: a.company }),
+    bedrooms: a.bedrooms,
+    budget: a.budget,
+    pageUrl: /^https?:\/\//.test(a.page) ? a.page : "",
+    consent: true,
+  };
+}
 
+const INVALID = {
+  status: "error",
+  code: "invalid",
+  message: "Some details were missing. Please check them and try again.",
+};
+
+/** Lead from the floating chat assistant. Takes a plain object, validated again here. */
+export async function submitChatLead(input) {
+  const lead = chatLead(input);
+  if (!lead) return INVALID;
   if (!allowSubmission(await visitorKey())) return LIMITED;
 
-  return forward({
-    type: "Chat assistant",
-    language: lead.lang,
-    firstName: lead.firstName,
-    lastName: lead.lastName,
-    role: ROLES[lead.role],
-    phone: phone.e164,
-    ...(buyer
-      ? { buyingIntent: lead.intent, bedrooms: lead.bedrooms, budget: lead.budget }
-      : { clientStatus: lead.client, agency: lead.agency }),
-    consent: true,
-  });
+  // A short reference the visitor can quote to the sales team, for example H99-4K7Q2M.
+  const reference = `H99-${randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase()}`;
+  const result = await forward({ type: "Chat assistant", reference, ...lead });
+  return result.status === "success" ? { ...result, reference } : result;
+}
+
+/** Call-back time chosen after a chat lead was sent outside office hours. */
+export async function requestCallback(input) {
+  const lead = chatLead(input);
+  const slot = pick(input?.slot, 60);
+  const reference = pick(input?.reference, 12);
+  if (!lead || !slot || !/^H99-[A-Z0-9]{6}$/.test(reference)) return INVALID;
+  if (!allowSubmission(await visitorKey())) return LIMITED;
+
+  return forward({ type: "Chat call-back request", reference, callbackSlot: slot, ...lead });
 }
